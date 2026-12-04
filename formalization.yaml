@@ -55,7 +55,7 @@ sources:
       - "Sebastien Palcoux"
     type: "web"
     location: "https://mathoverflow.net/questions/322569"
-    relationship: "formalizes"
+    relationship: "background"
     note: "Original open problem posed on MathOverflow on February 6, 2019 (last edited February 12, 2021), asking whether every finite-index unital inclusion N <= M of type II_1 factors admits a finite right Pimsner-Popa basis for M' <= N' drawn from U_{k >= 0} (N' cap M_k), and whether in that case one can restrict to k <= d = depth(N <= M)."
   - title: "Entropy and index for subfactors"
     authors:
