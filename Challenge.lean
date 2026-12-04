@@ -4,6 +4,8 @@ public import Mathlib.Analysis.VonNeumannAlgebra.Basic
 
 @[expose] public section
 
+set_option maxSynthPendingDepth 3
+
 namespace Mathoverflow322569
 
 /-- A functional `tr : (H →L[ℂ] H) → ℂ` restricts to a faithful normal (ultraweakly continuous)
