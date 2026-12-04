@@ -1,0 +1,969 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[expansion=false]{microtype}
+\usepackage[margin=1.05in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[hidelinks,bookmarks=false]{hyperref}
+
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\tr}{\mathrm{tr}}
+\newcommand{\Tr}{\mathrm{Tr}}
+\newcommand{\End}{\mathrm{End}}
+\newcommand{\Span}{\mathrm{span}}
+\newcommand{\supp}{\mathrm{supp}}
+\newcommand{\depth}{\mathrm{depth}}
+\newcommand{\Rot}{\mathrm{Rot}}
+\newcommand{\Dih}{\mathrm{Dih}}
+\newcommand{\MBas}{\mathrm{MBas}}
+\newcommand{\chg}{\mathrm{chg}}
+\newcommand{\ub}{\_\penalty\exhyphenpenalty}
+\newcommand{\db}{.\penalty\exhyphenpenalty}
+\newcommand{\leandecl}[2]{\texttt{#1} (\texttt{\#L#2})}
+
+\title[Pimsner--Popa Bases in Higher Relative Commutants]{Pimsner--Popa Bases in Higher Relative Commutants of Finite-Index Subfactors}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 46L37; Secondary 46L10, 46L36, 47L05}
+\keywords{Subfactors, Pimsner--Popa basis, Jones tower, higher relative commutants, commuting square, principal graph, dual principal graph, finite depth, dihedral subfactor, subgroup subfactor}
+
+\begin{document}
+
+\begin{abstract}
+Let $N \subseteq M = M_0$ be a finite-index unital inclusion of type $\mathrm{II}_1$ factors with
+Markov Jones tower $N \subseteq M_0 \subseteq M_1 \subseteq M_2 \subseteq \cdots$ and dual
+commutant basic construction $M_0' \subseteq N' \subseteq C'$. Answering both the main question
+and the bonus question posed by Sebastien Palcoux in 2019 on MathOverflow, we determine when
+$M_0' \subseteq N'$ admits a finite right Pimsner--Popa basis drawn from the union
+$\bigcup_{k \ge 0} (N' \cap M_k)$ of higher relative commutants, and the least level $k_{\min}$
+such that a basis lies in $N' \cap M_k$. The main question has a negative answer already for
+irreducible inclusions of Jones index $4$: we construct an infinite-depth dihedral $D_\infty$
+type $\mathrm{II}_1$ subfactor tower whose canonical level-$k$ projection $P_k$ has trace
+$\tr(P_0) = 1/4$ and $\tr(P_k) = 1 - 2^{-(k + 1)} < 1$ for all $k \ge 1$, precluding any finite
+right Pimsner--Popa basis in $\bigcup_{k \ge 0} (N' \cap M_k)$ under every dual basic
+construction realization. In general, given a downward tunnel $N_{-1} \subseteq N \subseteq M_0$,
+a basis in $N' \cap M_k$ exists if and only if $P_k = 1$, equivalently $\tr(P_k) = 1$,
+equivalently $N' = \Span(M_0'(N' \cap M_k))$, equivalently
+$N_{-1}' \cap M_k = \Span((N' \cap M_k) e_{-1} (N' \cap M_k))$, and we derive a closed
+multi-matrix central-defect formula. On the principal and dual principal graphs
+$(\Gamma, \Gamma')$, a basis exists if and only if $\Gamma$ has finite depth $d$, with
+$k_{\min} = d' - 1 \in \{d - 2, d - 1, d\}$; hence $k_{\min} \le d$ always (with
+$k_{\min} \le d - 1$ for even $d$), resolving the bonus question affirmatively. Finally,
+finite-dihedral index-$4$ towers $D_d$ realize $k_{\min} = d - 1$ for every $d \ge 2$, and a
+single index-$6$ subgroup tower for $C_2 < A_4$ realizes both $k_{\min} = 3 = d$ and its dual
+$k_{\min} = 2 = d - 2$. All results are formalized in Lean~4 with Mathlib.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+Let $N \subseteq M = M_0$ be a unital inclusion of type $\mathrm{II}_1$ factors of finite Jones
+index $\lambda = [M_0 : N] \in [1, \infty)$ \cite{Jon83} acting on a complex Hilbert space $H$,
+equipped with a compatible faithful normal tracial state $\tr$, trace-preserving conditional
+expectation $E_0 : M_0 \to N$, and iterated Markov Jones tower
+\[
+  N \subseteq M_0 \subseteq M_1 \subseteq M_2 \subseteq \cdots,
+\]
+where $M_{k + 1} = (M_k \cup \{e_k\})''$ is the Jones basic construction of
+$M_{k - 1} \subseteq M_k$ (setting $M_{-1} = N$) with Jones projection $e_k \in M_{k + 1}$
+obeying $\tr(x e_k) = \lambda^{-1} \tr(x)$ for $x \in M_k$. By the Pimsner--Popa basis theorem
+\cite{PP86}, there is a finite tuple $(\lambda_1, \dots, \lambda_m)$ in $M_0$ satisfying
+$\sum_{i = 1}^m \lambda_i^* e_0 \lambda_i = 1$, called a \emph{right Pimsner--Popa basis} of
+$(N \subseteq M_0, e_0)$. On an ambient Hilbert space $H$ carrying the entire tower (such as
+$H = L^2(M_\infty, \tr)$) together with a one-step downward tunnel
+$(N_{-1} \subseteq N \subseteq M_0, E_{-1}, e_{-1})$ \cite{PP86,Pop90,Pop95}, the commutant
+inclusion $M_0' \subseteq N'$ is a finite-index inclusion of factors of index $\lambda$ (of type
+$\mathrm{II}_\infty$ when $\dim_N(H) = \infty$), equipped with the canonical Pimsner--Popa dual
+conditional expectation
+\begin{equation}\label{eq:edual}
+  E_{M_0'}(y) = \lambda^{-1} \sum_{i = 1}^m \lambda_i^* y \lambda_i \qquad (y \in N'),
+\end{equation}
+a dual basic construction $M_0' \subseteq N' \subseteq C' = (N' \cup \{e_{\mathrm{dual}}\})''$
+(canonically $C' = N_{-1}'$ and $e_{\mathrm{dual}} = e_{-1}$), and a finite right Pimsner--Popa
+basis $(\mu_1, \dots, \mu_r)$ in $N'$ satisfying
+$\sum_{j = 1}^r \mu_j^* e_{\mathrm{dual}} \mu_j = 1$.
+
+Every higher relative commutant $N' \cap M_k$ ($k \ge 0$) is a finite-dimensional unital
+$\mathrm{C}^*$-subalgebra of $N'$, and the commuting-square ladder
+$(M_0' \cap M_k \subseteq N' \cap M_k)_{k \ge 0}$ encodes the standard invariant of
+$N \subseteq M_0$ \cite{GHJ89,JS97,Pop90,Pop95}. On February~6, 2019 (edited February~12, 2021),
+Sebastien Palcoux \cite{Pal19} asked two questions:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item \emph{Main question:} whether the inclusion $M_0' \subseteq N'$ always has a finite right
+    Pimsner--Popa basis $(\mu_1, \dots, \mu_r)$ such that for every $j$ there exists $k \ge 0$
+    with $\mu_j \in N' \cap M_k$ (equivalently, since $r$ is finite and $(M_k)_{k \ge 0}$ is
+    increasing, with all $\mu_j \in N' \cap M_k$ for one level $k \ge 0$);
+  \item \emph{Bonus question:} whether, when such a basis exists and $N \subseteq M_0$ has
+    finite depth $d$, one can always choose the basis inside $N' \cap M_d$.
+\end{enumerate}
+
+We resolve both questions completely, establishing a negative answer to~(1) already for
+irreducible index-$4$ inclusions, an exact level-$k$ characterization and multi-matrix
+central-defect formula, the finite-depth equivalence and sharp threshold
+$k_{\min} = d' - 1 \in \{d - 2, d - 1, d\}$ answering~(2) affirmatively, and concrete
+operator-algebraic realizations of every branch of the trichotomy. Precise definitions of the
+predicates below are given in Section~\ref{sec:prelim}.
+
+\begin{theorem}[Irreducible index-$4$ disproof]\label{thm:disproof}
+There exists an irreducible unital inclusion $N \subseteq M_0$ of type $\mathrm{II}_1$ factors
+of Jones index $4$ ($N' \cap M_0 = \C \cdot 1$) on a separable complex Hilbert space $H$, with
+Markov Jones tower $(M_k, E_k, e_k)_{k \ge 0}$, downward tunnel
+$(N_{-1} \subseteq N \subseteq M_0, E_{-1}, e_{-1})$, and canonical dual commutant basic
+construction $(M_0' \subseteq N' \subseteq N_{-1}', E_{M_0'}, e_{-1})$ admitting a four-element
+right Pimsner--Popa basis in $N'$, such that:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item no finite family in $\bigcup_{k \ge 0} (N' \cap M_k)$ is a right Pimsner--Popa basis of
+    $M_0' \subseteq N'$, either for $e_{-1}$ or for any other dual commutant basic construction
+    $(M_0' \subseteq N' \subseteq C_1', E_1, e_1)$ of index $4$;
+  \item for every $k \ge 0$, the canonical level-$k$ projection $P_k \in N_{-1}' \cap M_k$
+    satisfies
+    \[
+      \tr(P_0) = \frac{1}{4}, \qquad
+      \tr(P_k) = 1 - \frac{1}{2^{k + 1}} < 1 \quad (k \ge 1);
+    \]
+  \item for every $K \ge 0$, there exists $0 \ne w_K \in N' \cap M_{K + 1}$ such that
+    $E_{M_0'}(w_K \mu^*) = 0$ for all $\mu \in N' \cap M_K$.
+\end{enumerate}
+In particular, the main question of \cite{Pal19} has a negative answer
+(\leandecl{exists\ub irreducible\ub index\ub four\ub counterexample}{3992},
+\leandecl{not\ub mathoverflow\ub 322569}{4208}).
+\end{theorem}
+
+Theorem~\ref{thm:disproof} reaches the lowest possible Jones index: every subfactor of index
+$\lambda < 4$ has Coxeter--Dynkin depth $d < \infty$ \cite{GHJ89,Jon83,Wen88}, so $4$ is the
+minimum index permitting infinite depth. Moreover, $\tr(1 - P_k) = 2^{-(k + 1)} \to 0$ as
+$k \to \infty$ (reflecting amenability of $D_\infty$ \cite{BH96,Pop94}), so $P_k \to 1$ strongly,
+yet any \emph{finite} family in $\bigcup_{k \ge 0} (N' \cap M_k)$ resides in a single slice
+$N' \cap M_K$, where $1 - P_K$ retains strictly positive trace $2^{-(K + 1)}$.
+
+\begin{theorem}[Level-$k$ equivalence and stabilization]\label{thm:tfae}
+Let $(N, M, \tr, E, e)$ be a finite-index Jones tower of index $\lambda \ge 1$ on $H$ with
+downward tunnel $(N_{-1} \subseteq N \subseteq M_0, E_{-1}, e_{-1})$ and dual expectation
+$E_{M_0'}$ from~\eqref{eq:edual}. For any $k \ge 0$ and any finite slice right basis
+$(\nu_1, \dots, \nu_r)$ of $(M_0' \cap M_k \subseteq N' \cap M_k, E_{M_0'})$, the operator
+$P_k = \sum_{i = 1}^r \nu_i^* e_{-1} \nu_i \in N_{-1}' \cap M_k$ is an orthogonal projection
+independent of $(\nu_i)$, and the following are equivalent
+(\leandecl{level\ub relCommBasis\ub tfae}{905}):
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item $M_0' \subseteq N'$ has a finite right Pimsner--Popa basis contained in $N' \cap M_k$;
+  \item every $y \in N'$ lies in the finite algebraic left $M_0'$-module span
+    $\Span(M_0' (N' \cap M_k))$;
+  \item $P_k = 1$, equivalently $\lambda^{-1} \sum_{i = 1}^r \nu_i^* \nu_i = 1$, equivalently
+    $\tr(P_k) = 1$ (so $(\nu_i)$ itself is a basis of $(N', e_{-1})$);
+  \item every $w \in N_{-1}' \cap M_k$ lies in the finite algebraic span
+    $\Span((N' \cap M_k) e_{-1} (N' \cap M_k))$.
+\end{enumerate}
+Moreover, condition~\textup{(i)} propagates from $k$ to every $\ell \ge k$.
+\end{theorem}
+
+\begin{corollary}[Dual-realization invariance]\label{cor:invar}
+In the setting of Theorem~\ref{thm:tfae}, let
+$(M_0' \subseteq N' \subseteq C_1', E_1, e_1)$ be any dual commutant basic construction of index
+$\lambda$. Then a finite right Pimsner--Popa basis of $(N', e_1)$ lies in $N' \cap M_k$ (resp.\ in
+$\bigcup_{k \ge 0} (N' \cap M_k)$) if and only if the same holds for $(N', e_{-1})$, and a basis
+in $\bigcup_{k \ge 0} (N' \cap M_k)$ exists if and only if some $k \ge 0$ admits a basis in
+$N' \cap M_k$ (\leandecl{higherRelCommBasis\ub iff\ub exists\ub dualBasicConstruction}{1018}).
+\end{corollary}
+
+\begin{theorem}[Multi-matrix central-defect formula]\label{thm:defect}
+In the setting of Theorem~\ref{thm:tfae}, suppose the level-$k$ slice has a unital multi-matrix
+decomposition
+$A_k = \bigoplus_{a = 1}^p M_{m_a}(\C) \subseteq B_k = \bigoplus_{b = 1}^q M_{n_b}(\C)$
+(\leandecl{MultiMatrixSlice}{214}) with Bratteli multiplicity matrix
+$\Lambda = (\Lambda_{a, b})$, minimal central projections $z_b$ of $B_k$, and minimal-projection
+traces $w_a > 0$ and $v_b > 0$ ($w_a = \sum_b \Lambda_{a, b} v_b$, $\sum_b n_b v_b = 1$). Then
+there exists an explicit slice right basis $(\nu_i)$ in $N' \cap M_k$ such that
+\[
+  \lambda^{-1} \sum_{i = 1}^r \nu_i^* \nu_i
+  = \sum_{b = 1}^q \frac{\sum_{a = 1}^p \Lambda_{a, b} w_a}{\lambda v_b}\, z_b,
+  \qquad
+  \tr(P_k) = \frac{1}{\lambda} \sum_{b = 1}^q n_b \sum_{a = 1}^p \Lambda_{a, b} w_a
+\]
+(whenever $\tr(z e_{-1}) = \lambda^{-1} \tr(z)$ on $N' \cap M_k$), and $(N', e_{-1})$ admits a
+finite right Pimsner--Popa basis in $N' \cap M_k$ if and only if
+$\sum_{a = 1}^p \Lambda_{a, b} w_a = \lambda v_b$ for all $1 \le b \le q$
+(\leandecl{multiMatrix\ub central\ub defect\ub formula}{1065}).
+\end{theorem}
+
+\begin{theorem}[Finite-depth equivalence, bonus resolution, and depth trichotomy]\label{thm:graph}
+Let $G = (\Gamma, \Gamma')$ be a principal-graph system
+(\leandecl{PrincipalGraphSystem}{293}) of finite index $\lambda \ge 1$, and write
+$\tau_k(G) = \tr(P_k)$ for its level-$k$ trace
+(\leandecl{PrincipalGraphSystem\db levelProjectionTrace}{427}). Then:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item for all $k \ge 0$, $0 < \tau_k(G) \le 1$, with $\tau_k(G) = 1$ if and only if $\Gamma'$
+    stabilizes at depth at most $k + 1$; consequently some $k \ge 0$ satisfies $\tau_k(G) = 1$ if
+    and only if $\Gamma'$ has finite depth, if and only if $\Gamma$ has finite depth;
+  \item if $\Gamma$ has exact finite depth $d \ge 1$ and $\Gamma'$ has exact finite depth
+    $d' \ge 1$, then $\tau_k(G) = 1 \iff k \ge d' - 1$ (so $k_{\min} = d' - 1$), and
+    $\lfloor (d + 1)/2 \rfloor = \lfloor (d' + 1)/2 \rfloor$, forcing $d' \in \{d - 1, d, d + 1\}$
+    and
+    \[
+      k_{\min} = d' - 1 \in \{d - 2,\; d - 1,\; d\};
+    \]
+  \item in particular $k_{\min} \le d$ and $\tau_d(G) = 1$ unconditionally (answering the bonus
+    question of \cite{Pal19} affirmatively), and whenever $d$ is even one has the stronger bound
+    $k_{\min} \le d - 1$ and $\tau_{d - 1}(G) = 1$
+    (\leandecl{principalGraph\ub finiteDepth\ub iff\ub and\ub trichotomy}{1458}).
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Sharp realization of all three finite-depth branches]\label{thm:sharp}
+All three values $k_{\min} \in \{d - 2, d - 1, d\}$ occur for concrete irreducible finite-index
+type $\mathrm{II}_1$ subfactor Jones towers on separable Hilbert spaces:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item for every integer $d \ge 2$, an irreducible index-$4$ finite-dihedral $D_d$ tower admits a
+    finite right Pimsner--Popa basis of $M_0' \subseteq N'$ in $N' \cap M_k$ if and only if
+    $k \ge d - 1$, realizing $k_{\min} = d - 1$ with $\tr(P_0) = 1/4$,
+    $\tr(P_k) = 1 - 2^{-(k + 1)}$ for $1 \le k < d - 1$, and $P_k = 1$ for $k \ge d - 1$
+    (\leandecl{exists\ub irreducible\ub dihedral\ub sharp\ub level}{4228});
+  \item a single index-$6$ subgroup tower associated to $C_2 < A_4$ yields both a primal
+    irreducible index-$6$ subfactor $N_P \subseteq M_{P, 0}$ with $(d, d') = (3, 4)$,
+    $k_{\min} = 3 = d$ (explicit $36$-element basis in $N_P' \cap M_{P, 3}$, none in
+    $N_P' \cap M_{P, 2}$, and traces $(1/6, 2/3, 8/9, 1, \dots)$), showing that $k \le d$ cannot
+    be sharpened to $k \le d - 1$, and its dual irreducible index-$6$ subfactor
+    $N_D \subseteq M_{D, 0}$ ($M_{D, 0} = N_P$, $M_{D, k + 1} = M_{P, k}$) with
+    $(d, d') = (4, 3)$ and $k_{\min} = 2 = d - 2$ (explicit $8$-element basis in
+    $N_D' \cap M_{D, 2}$, none in $N_D' \cap M_{D, 1}$, and traces $(1/6, 2/3, 1, \dots)$),
+    matching the graph traces $\tau_k(G_P)$ and $\tau_k(G_D)$ for all $k \ge 0$
+    (\leandecl{exists\ub subgroup\ub A4\ub C2\ub sharp\ub bonus\ub and\ub lower\ub bound}{7369}).
+\end{enumerate}
+\end{theorem}
+
+\subsection*{Relation to prior literature}
+Our arguments build on Jones's index theory and tower \cite{Jon83}, Pimsner--Popa bases and
+tunnels \cite{Bak17,PP86,Pop90,Pop95}, co-commuting squares \cite{JS97,San96,SW94}, bimodule
+characterizations of finite depth \cite{Bis94,Pop94,Pop95}, and Bisch--Haagerup and
+group--subgroup subfactors \cite{BH96,GHJ89,JS97,KS00}. For regular depth-$2$ subfactors, bases in
+$N' \cap M_1$ reflect the Hopf/Kac-algebra basic construction studied by Sano \cite{San96} and
+Bakshi--Gupta \cite{BG22}, while Sano--Watatani \cite{SW94} introduced the co-commuting span
+condition for general commuting squares. The present work connects these tools directly to
+Palcoux's two questions \cite{Pal19} through the canonical projection $P_k$, pinpoints the dual
+depth threshold $k_{\min} = d' - 1 \in \{d - 2, d - 1, d\}$ (explaining why $k_{\min} = d$ forces
+odd $d \ge 3$), and builds the complete $D_\infty$, $D_d$ ($d \ge 2$), and $C_2 < A_4$ type
+$\mathrm{II}_1$ subfactor towers and explicit real bases from scratch on $\ell^2$ spaces in
+Lean~4 without relying on external crossed-product or reconstruction theorems.
+
+\section{Jones Towers, Level Equivalence, and Central Defect}\label{sec:prelim}
+
+Let $H$ be a complex Hilbert space (inner product $\langle \xi, \eta \rangle$ conjugate-linear in
+$\xi$) and $B(H)$ the bounded linear operators on $H$. A von Neumann algebra $A \subseteq B(H)$ is
+a unital $*$-subalgebra satisfying $A'' = A$. A functional $\tr : B(H) \to \C$ is a \emph{faithful
+normal tracial state} on $A$ (\leandecl{IsNormalTracialStateOn}{65}) if $\tr(1) = 1$, $\tr$ is
+$\C$-linear and tracial on $A$, $\tr(x^* x) \in [0, \infty)$ with $\tr(x^* x) = 0 \implies x = 0$
+for $x \in A$, and $\tr(x) = \sum_{n = 0}^\infty \langle \xi_n, x \xi_n \rangle$ ($x \in A$) for
+some $(\xi_n)$ in $H$ with $\sum_n \|\xi_n\|^2 < \infty$. We call $A$ a \emph{type $\mathrm{II}_1$
+factor} (\leandecl{IsII1Factor}{78}) if $A \cap A' = \C \cdot 1$, $A$ is infinite-dimensional over
+$\C$, and $A$ carries a faithful normal tracial state.
+
+Given von Neumann algebras $A \subseteq B$, a map $E : B(H) \to B(H)$ is a faithful
+\emph{conditional expectation} onto $A$ (\leandecl{IsConditionalExpectation}{86}) when
+$E(B) \subseteq A$, $E|_A = \mathrm{id}_A$, $E$ is $\C$-linear, $*$-preserving, and
+$A$-$A$-bimodular on $B$,
+$\mathrm{Re}\langle \xi, E(x^* x) \xi \rangle \ge 0$ for all $x \in B$ and $\xi \in H$, and
+$E(x^* x) = 0 \implies x = 0$ on $B$. We say $(A \subseteq B \subseteq C, E, e)$ is a \emph{Jones basic construction}
+(\leandecl{IsJonesBasicConstruction}{101}) if $E : B \to A$ is a
+conditional expectation, $e \in C$ satisfies $e^* = e = e^2$, $e a = a e$ ($a \in A$),
+$e x e = E(x) e$ ($x \in B$), $a e = 0 \implies a = 0$ ($a \in A$), and $(B \cup \{e\})'' = C$.
+A finite family $\lambda = (\lambda_1, \dots, \lambda_m)$ in $B$ is a \emph{right
+Pimsner--Popa basis} of $(B, e)$ (\leandecl{IsRightPimsnerPopaBasis}{116}) if
+$\sum_{i = 1}^m \lambda_i^* e \lambda_i = 1$.
+
+A \emph{finite-index Jones tower} of index $\lambda \ge 1$
+(\leandecl{IsFiniteIndexJonesTower}{125}) consists of type $\mathrm{II}_1$ factors $N$ and
+$(M_k)_{k \ge 0}$ with a common faithful normal tracial state $\tr$, expectations $E_k$, and
+projections $e_k$ forming Jones basic constructions $(N \subseteq M_0 \subseteq M_1, E_0, e_0)$
+and $(M_k \subseteq M_{k + 1} \subseteq M_{k + 2}, E_{k + 1}, e_{k + 1})$ ($k \ge 0$) such that
+$\tr \circ E_k = \tr$, $\tr(x e_k) = \lambda^{-1} \tr(x)$ on $M_k$, and each $(M_k, e_k)$ has a
+finite right Pimsner--Popa basis. A \emph{dual commutant basic construction}
+(\leandecl{IsDualCommutantBasicConstruction}{145}) is a Jones basic construction
+$(M_0' \subseteq N' \subseteq C', E_{\mathrm{dual}}, e_{\mathrm{dual}})$ implementing the
+canonical formula~\eqref{eq:edual} for every right basis of $(M_0, e_0)$, admitting an expectation
+$E_{N'} : C' \to N'$ with $E_{N'}(e_{\mathrm{dual}}) = \lambda^{-1} \cdot 1$, and admitting a
+finite right basis of $(N', e_{\mathrm{dual}})$. Writing
+\leandecl{HasHigherRelCommBasis}{157} (resp.\ \leandecl{HasLevelRelCommBasis}{166}) for the
+existence of a finite right basis of $(N', e_{\mathrm{dual}})$ in $\bigcup_k (N' \cap M_k)$
+(resp.\ in $N' \cap M_k$), the formal proposition \leandecl{mathoverflow\ub 322569}{177} asserts
+that every finite-index Jones tower with dual commutant basic construction satisfies
+\texttt{HasHigherRelCommBasis}. A \emph{downward tunnel}
+(\leandecl{IsDownwardTunnel}{190}) is a type $\mathrm{II}_1$ factor $N_{-1} \subseteq N$ on which
+$\tr$ is a faithful normal tracial state, with a $\tr$-preserving Markov basic construction
+$(N_{-1} \subseteq N \subseteq M_0, E_{-1}, e_{-1})$ of index $\lambda$ admitting finite right
+bases of both $(N, e_{-1})$ and $(N', e_{-1})$.
+
+\begin{lemma}[Expansion, tunnel duality, and realization invariance]\label{lem:basic}
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item Let $(A \subseteq B \subseteq C, E, e)$ be a Jones basic construction. Any right basis
+    $(\lambda_1, \dots, \lambda_m)$ of $(B, e)$ yields
+    $x = \sum_{i = 1}^m \lambda_i^* E(\lambda_i x)$ and
+    $x = \sum_{i = 1}^m E(x \lambda_i^*) \lambda_i$ for every $x \in B$. Conversely, if
+    $E_B : C \to B$ is a conditional expectation with
+    $E_B(e) = \lambda^{-1} \cdot 1$ and $(B, e)$ has some finite right basis, then any
+    $\mu_1, \dots, \mu_r \in B$ obeys $\sum_j \mu_j^* e \mu_j = 1$ if and only if
+    $x = \sum_j \mu_j^* E(\mu_j x)$ for all $x \in B$ (and then
+    $\sum_j \mu_j^* \mu_j = \lambda \cdot 1$). Moreover, if $(B, e)$ has a finite right basis and
+    every $z \in C$ admits $b \in B$ with $b e = z e$, then $C = \Span(B e B) = (B \cup \{e\})''$.
+  \item Given a Jones tower of finite index $\lambda \ge 1$ together with a downward tunnel
+    $(N_{-1} \subseteq N \subseteq M_0, E_{-1}, e_{-1})$ with right basis
+    $(\gamma_1, \dots, \gamma_q)$ of $(N, e_{-1})$, the triple
+    $(M_0' \subseteq N' \subseteq N_{-1}', E_{M_0'}, e_{-1})$ is a
+    dual commutant basic construction; its Markov expectation
+    $E_{N'}(z) = \lambda^{-1} \sum_{t = 1}^q \gamma_t^* z \gamma_t$ obeys
+    $E_{N'}(e_{-1}) = \lambda^{-1} \cdot 1$, pull-down formula
+    $(\lambda E_{N'}(w e_{-1})) e_{-1} = w e_{-1}$ for all $w \in N_{-1}'$, and
+    $E_{N'}(N_{-1}' \cap M_k) \subseteq N' \cap M_k$ for all $k \ge 0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(i), set $\Delta = x - \sum_i \lambda_i^* E(\lambda_i x) \in B$; then
+$\Delta e = x e - \sum_i \lambda_i^* e \lambda_i x e = 0$, so
+$E(\Delta^* \Delta) e = (\Delta e)^* (\Delta e) = 0$, giving $E(\Delta^* \Delta) = 0$ by
+separation and $\Delta = 0$ by faithfulness (and adjoints give the left expansion). Conversely, if
+$x = \sum_j \mu_j^* E(\mu_j x)$ on $B$ and $(\beta_\ell)$ is a right basis of $(B, e)$, then
+$p = \sum_j \mu_j^* e \mu_j$ satisfies $p x e = x e$ for all $x \in B$, hence
+$p = \sum_\ell (p \beta_\ell^* e) \beta_\ell = \sum_\ell \beta_\ell^* e \beta_\ell = 1$; applying
+$E_B$ gives $\lambda^{-1} \sum_j \mu_j^* \mu_j = 1$. If $b_i e = z \lambda_i^* e$ with $b_i \in B$,
+then $z = \sum_i z \lambda_i^* e \lambda_i = \sum_i b_i e \lambda_i \in \Span(B e B)$, which
+commutes with $(B \cup \{e\})'$, forcing $(B \cup \{e\})'' = C$.
+
+For~(ii), fix a right basis $(\lambda_i)$ of $(M_0, e_0)$ and define $E_{M_0'}$
+by~\eqref{eq:edual}. For $y \in N'$ and $x \in M_0$, expanding $x$ and $\lambda_i x$ in
+$(\lambda_j)$ using commutation of $y$ with $E_0(\lambda_i x \lambda_j^*) \in N$ gives
+$E_{M_0'}(y) x = x E_{M_0'}(y)$, so $E_{M_0'}(y) \in M_0'$; since
+$\sum_i \lambda_i^* \lambda_i = \lambda \cdot 1$ (from $\tr(\sum_i \lambda_i^* \lambda_i x) =
+\lambda \tr(\sum_i \lambda_i^* e_0 \lambda_i x) = \lambda \tr(x)$ for $x \in M_0$), $E_{M_0'}$ is
+a faithful conditional expectation independent of $(\lambda_i)$. Next, $e_{-1} \in N_{-1}' \cap M_0$
+commutes with $M_0'$; writing $x_i = \lambda E_0(e_{-1} \lambda_i) \in N$ shows
+$e_{-1} \lambda_i e_0 = x_i e_0$, and multiplying by $y \in N'$ and expanding yields
+$e_{-1} y e_{-1} = E_{M_0'}(y) e_{-1}$. Similarly, $E_{N'}$ is a conditional expectation
+$N_{-1}' \to N'$ with $E_{N'}(e_{-1}) = \lambda^{-1} \sum_t \gamma_t^* e_{-1} \gamma_t =
+\lambda^{-1} \cdot 1$, separating $M_0'$ because $a e_{-1} = 0$ implies
+$0 = E_{N'}(a e_{-1}) = \lambda^{-1} a$, and satisfying
+$(\lambda E_{N'}(w e_{-1})) e_{-1} = w e_{-1}$ on $N_{-1}'$. As $\gamma_t \in N \subseteq M_k$,
+$E_{N'}$ preserves $M_k$, and~(i) gives $(N' \cup \{e_{-1}\})'' = N_{-1}'$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:tfae} and Corollary~\ref{cor:invar}]
+Take a slice basis $\nu = (\nu_1, \dots, \nu_r)$ (\leandecl{IsSliceRightBasis}{203}), so that
+$\nu_i \in N' \cap M_k$ and $x = \sum_{i = 1}^r \nu_i^* E_{M_0'}(\nu_i x)$ for every
+$x \in N' \cap M_k$. Setting $P_k = \sum_{i = 1}^r \nu_i^* e_{-1} \nu_i \in N_{-1}' \cap M_k$,
+$P_k$ is
+self-adjoint and absorbs every $x \in N' \cap M_k$ via
+\[
+  P_k (x e_{-1})
+  = \sum_{i = 1}^r \nu_i^* (e_{-1} \nu_i x e_{-1})
+  = \sum_{i = 1}^r \nu_i^* E_{M_0'}(\nu_i x) e_{-1} = x e_{-1}.
+\]
+Multiplying on the right by $\nu_j$ and summing gives $P_k^2 = P_k$; for any second slice basis
+$\tilde{\nu}$, we have $P_k \tilde{P}_k = \tilde{P}_k$ and $\tilde{P}_k P_k = P_k$, so
+$\tilde{P}_k = P_k$. Clearly $P_k = 1 \implies \textup{(i)}$, and $\textup{(i)} \implies
+\textup{(ii)}$ follows from Lemma~\ref{lem:basic}(i). Assuming~(ii), taking adjoints writes every
+$y \in N'$ as $\sum_s x_s a_s$ with $x_s \in N' \cap M_k$ and $a_s \in M_0'$; since $a_s$ commutes
+with $e_{-1} \in M_0$, $P_k(x_s a_s e_{-1}) = (P_k x_s e_{-1}) a_s = x_s a_s e_{-1}$, so
+$(1 - P_k) y e_{-1} = 0$ on $N'$, and summing $(1 - P_k) \beta_\ell^* e_{-1} \beta_\ell$ over a
+right basis $(\beta_\ell)$ of $(N', e_{-1})$ gives $P_k = 1$. Next,
+$E_{N'}(P_k) = \lambda^{-1} \sum_i \nu_i^* \nu_i$, so $P_k = 1 \iff
+\lambda^{-1} \sum_i \nu_i^* \nu_i = 1$ by faithfulness of $E_{N'}$ applied to
+$(1 - P_k)^*(1 - P_k) = 1 - P_k$, and similarly $P_k = 1 \iff \tr(P_k) = 1$ by faithfulness of
+$\tr$ on $M_k$ since $P_k \in M_k$. If~(iv) holds, writing $1 = \sum_s x_s e_{-1} y_s$ with
+$x_s, y_s \in N' \cap M_k$ gives $P_k = P_k \cdot 1 = \sum_s (P_k x_s e_{-1}) y_s = 1$;
+conversely, if $P_k = 1$ and $w \in N_{-1}' \cap M_k$, then
+$w = w P_k = \sum_i b_i e_{-1} \nu_i$ with
+$b_i = \lambda E_{N'}(w \nu_i^* e_{-1}) \in N' \cap M_k$ by Lemma~\ref{lem:basic}(ii). Monotonicity
+in $k$ holds since $M_k \subseteq M_\ell$ for $k \le \ell$.
+
+For Corollary~\ref{cor:invar}, Lemma~\ref{lem:basic}(i) shows that any tuple $(\mu_j)$ in $N'$ is a
+right basis for a dual basic construction $(M_0' \subseteq N' \subseteq C_1', E_1, e_1)$ if and
+only if $y = \sum_j \mu_j^* E_{M_0'}(\mu_j y)$ on $N'$, because $E_1 = E_{M_0'}$ is uniquely fixed
+by~\eqref{eq:edual}; this depends only on $E_{M_0'}$ and not on $(C_1', e_1)$. Finally, any finite
+family $\mu_1, \dots, \mu_m$ with $\mu_j \in N' \cap M_{k_j}$ lies in $N' \cap M_K$ for
+$K = \max(\{0\} \cup \{k_1, \dots, k_m\})$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:defect}]
+Let $\{e^{(A), a}_{u, u'}\}_{1 \le u, u' \le m_a}$ in $M_0' \cap M_k$ and
+$\{e^{(B), b}_{\alpha, \beta}\}_{1 \le \alpha, \beta \le n_b}$ in $N' \cap M_k$ be the matrix
+units of \leandecl{MultiMatrixSlice}{214}, linked by the index bijections
+$\iota_b : \bigsqcup_{a = 1}^p (\{1, \dots, m_a\} \times \{1, \dots, \Lambda_{a, b}\})
+\xrightarrow{\sim} \{1, \dots, n_b\}$ via
+$e^{(A), a}_{u, u'} = \sum_{b = 1}^q \sum_{s = 1}^{\Lambda_{a, b}}
+e^{(B), b}_{\iota_b(a, u, s),\, \iota_b(a, u', s)}$, with $\tr(e^{(B), b}_{\alpha, \beta}) =
+\delta_{\alpha, \beta} v_b$, $z_b = \sum_{\beta = 1}^{n_b} e^{(B), b}_{\beta, \beta}$, and
+trace-preserving expectation law
+\[
+  E_{M_0'}\bigl(e^{(B), b}_{\iota_b(a, u, s),\, \iota_b(a', u', s')}\bigr)
+  = \delta_{a, a'} \delta_{s, s'} \frac{v_b}{w_a}\, e^{(A), a}_{u, u'}.
+\]
+Fixing the first row $1 \le m_a$ of each summand $a$, define the finite family
+\[
+  \nu_{b, a, s, \beta} = \sqrt{\frac{w_a}{v_b}}\, e^{(B), b}_{\iota_b(a, 1, s),\, \beta}
+  \in N' \cap M_k
+  \qquad (1 \le b \le q,\; 1 \le a \le p,\; 1 \le s \le \Lambda_{a, b},\; 1 \le \beta \le n_b).
+\]
+For any basis unit $x = e^{(B), b_0}_{\alpha_0, \beta_0}$ with
+$\beta_0 = \iota_{b_0}(a_0, u_0', s_0)$, matrix-unit multiplication collapses the sum
+$\sum_{b, a, s, \beta} \nu_{b, a, s, \beta}^* E_{M_0'}(\nu_{b, a, s, \beta} x)$ to
+$e^{(B), b_0}_{\alpha_0,\, \iota_{b_0}(a_0, 1, s_0)} e^{(A), a_0}_{1, u_0'} = x$; since the units
+$e^{(B), b}_{\alpha, \beta}$ span $N' \cap M_k$, $(\nu_{b, a, s, \beta})$ is a slice right basis.
+Direct summation yields
+\[
+  \lambda^{-1} \sum_{b, a, s, \beta} \nu_{b, a, s, \beta}^* \nu_{b, a, s, \beta}
+  = \lambda^{-1} \sum_{b = 1}^q \sum_{a = 1}^p \sum_{s = 1}^{\Lambda_{a, b}} \frac{w_a}{v_b}
+      \sum_{\beta = 1}^{n_b} e^{(B), b}_{\beta, \beta}
+  = \sum_{b = 1}^q \frac{\sum_{a = 1}^p \Lambda_{a, b} w_a}{\lambda v_b}\, z_b.
+\]
+Using $\tr(\nu^* e_{-1} \nu) = \tr(\nu \nu^* e_{-1}) = \lambda^{-1} \tr(\nu^* \nu)$ and
+$\tr(z_b) = n_b v_b$ gives the trace identity for $P_k$. Because $\{z_b\}$ are pairwise orthogonal
+projections summing to $1$ with $n_b \ge 1$ and $v_b > 0$, Theorem~\ref{thm:tfae}(iii) shows that
+a basis lies in $N' \cap M_k$ if and only if
+$(\sum_a \Lambda_{a, b} w_a)/(\lambda v_b) = 1$ for every $b$.
+\end{proof}
+
+\section{Principal Graphs, Finite Depth, and the Bonus Question}\label{sec:graph}
+
+For a finite-index $\mathrm{II}_1$ subfactor $N \subseteq M_0$ with generating bimodules
+$X = {}_N L^2(M_0)_{M_0}$ and $\overline{X} = {}_{M_0} L^2(M_0)_N$ ($\lambda = (\dim X)^2 \ge 1$),
+the alternating relative tensor powers $X_0 = {}_N N_N$, $X_{2r + 1} = X_{2r} \otimes_N X$,
+$X_{2r + 2} = X_{2r + 1} \otimes_{M_0} \overline{X}$ and $Y_0 = {}_{M_0} M_{0\, M_0}$,
+$Y_{2r + 1} = Y_{2r} \otimes_{M_0} \overline{X}$, $Y_{2r + 2} = Y_{2r + 1} \otimes_N X$ satisfy
+$M_0' \cap M_k \cong \End(Y_k) \hookrightarrow \End(X_{k + 1}) \cong N' \cap M_k$ via left
+tensoring $Y_k \mapsto X \otimes_{M_0} Y_k = X_{k + 1}$ \cite{Bis94,JS97,Pop95}. The structure
+\leandecl{PrincipalGraphSystem}{293} records the four simple-sector types
+$(\mathrm{NN}, \mathrm{NM}, \mathrm{MN}, \mathrm{MM})$ with roots $*_N, *_M$, strictly positive
+quantum dimensions $d_\bullet$ normalized by $d_{\mathrm{NN}}(*_N) = d_{\mathrm{MM}}(*_M) = 1$,
+row- and column-finite transition matrices $g_{\mathrm{R}}$ (principal graph $\Gamma$),
+$g'_{\mathrm{R}}$ (dual principal graph $\Gamma'$), and left-fusion matrices $L_{\mathrm{ev}},
+L_{\mathrm{od}}$, multiplicities $m^X_{\mathrm{ev}}, m^X_{\mathrm{od}}, m^Y_{\mathrm{ev}},
+m^Y_{\mathrm{od}}$ satisfying the right-fusion recurrences and left-fusion laws
+$m^Y_{\mathrm{ev}}(r + 1, a) = \sum_b m^X_{\mathrm{od}}(r, b) L_{\mathrm{ev}}(a, b)$ and
+$m^Y_{\mathrm{od}}(r + 1, a) = \sum_b m^X_{\mathrm{ev}}(r + 1, b) L_{\mathrm{od}}(a, b)$, the
+Perron--Frobenius eigenvalue-$\sqrt{\lambda}$ identities on every transition, and a contragredient
+bijection $\kappa : \mathrm{NM} \xrightarrow{\sim} \mathrm{MN}$ with
+$m^Y_{\mathrm{od}}(r, \kappa(b)) = m^X_{\mathrm{od}}(r, b)$. Substituting minimal-projection traces
+$d(a)/\lambda^{s/2}$ into Theorem~\ref{thm:defect} defines
+\leandecl{PrincipalGraphSystem\db levelProjectionTrace}{427}:
+\begin{align*}
+  \tau_{2r}(G) &= \frac{1}{\lambda} \sum_{b \in \mathrm{NM}} m^X_{\mathrm{od}}(r, b)
+    \sum_{a \in \mathrm{MM} :\, m^Y_{\mathrm{ev}}(r, a) > 0}
+      L_{\mathrm{ev}}(a, b)\, \frac{d_{\mathrm{MM}}(a)}{\lambda^r}, \\
+  \tau_{2r + 1}(G) &= \frac{1}{\lambda} \sum_{b \in \mathrm{NN}} m^X_{\mathrm{ev}}(r + 1, b)
+    \sum_{a \in \mathrm{MN} :\, m^Y_{\mathrm{od}}(r, a) > 0}
+      L_{\mathrm{od}}(a, b)\, \frac{d_{\mathrm{MN}}(a)}{\lambda^{r + 1/2}}.
+\end{align*}
+We say $\Gamma$ has depth at most $d_0$
+(\leandecl{PrincipalGraphSystem\db HasPrincipalDepthLe}{404}) if $d_0 \ge 1$ and no new vertex enters
+$X_{s + 2}$ relative to $X_s$ once $s + 1 \ge d_0$, and exact principal depth $d$
+(\leandecl{PrincipalGraphSystem\db IsPrincipalDepth}{417}) if $d$ is the least such $d_0$; the dual
+predicates \leandecl{PrincipalGraphSystem\db HasDualDepthLe}{411} and
+\leandecl{PrincipalGraphSystem\db IsDualDepth}{421} are defined identically on $(Y_s)$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:graph}]
+Fix $k = 2r$ (the case $k = 2r + 1$ is identical). Induction with the Perron--Frobenius laws gives
+$\sum_b m^X_{\mathrm{od}}(r, b) d_{\mathrm{NM}}(b) = \lambda^{r + 1/2}$, while for each $b$,
+$\sum_{a \in \mathrm{MM}} L_{\mathrm{ev}}(a, b) d_{\mathrm{MM}}(a) = \sqrt{\lambda}\,
+d_{\mathrm{NM}}(b)$. Subtracting $\tau_{2r}(G)$ from $1$ and applying the left-fusion law yields
+\[
+  1 - \tau_{2r}(G)
+  = \frac{1}{\lambda^{r + 1}}
+    \sum_{a \in \mathrm{MM} :\, m^Y_{\mathrm{ev}}(r, a) = 0}
+      m^Y_{\mathrm{ev}}(r + 1, a)\, d_{\mathrm{MM}}(a) \ge 0.
+\]
+Moreover $\tau_{2r}(G) > 0$: from $m^Y_{\mathrm{ev}}(0, *_M) = 1$ and row positivity on $\Gamma'$,
+$m^Y_{\mathrm{ev}}(r, *_M) > 0$, while left-fusion positivity supplies $b$ with
+$m^X_{\mathrm{od}}(r, b) L_{\mathrm{ev}}(*_M, b) > 0$. Since every $d_{\mathrm{MM}}(a) > 0$, we
+have $\tau_{2r}(G) = 1$ if and only if $\supp(Y_{2r + 2}) \subseteq \supp(Y_{2r})$; likewise
+$\tau_{2r + 1}(G) = 1$ if and only if $\supp(Y_{2r + 3}) \subseteq \supp(Y_{2r + 1})$. On the
+bipartite graph $\Gamma'$, if $\supp(Y_{s + 2}) \subseteq \supp(Y_s)$, right-tensoring immediately
+gives $\supp(Y_{s + 3}) \subseteq \supp(Y_{s + 1})$, and induction stabilizes all higher steps.
+Hence $\tau_k(G) = 1$ holds if and only if $\Gamma'$ has depth at most $k + 1$.
+
+Next, fix $r \ge 0$. The odd-level contragredient relation
+$m^Y_{\mathrm{od}}(t, \kappa(b)) = m^X_{\mathrm{od}}(t, b)$ equates
+$\supp(X_{2r + 3}) \subseteq \supp(X_{2r + 1})$ with
+$\supp(Y_{2r + 3}) \subseteq \supp(Y_{2r + 1})$, which propagates on both graphs to yield
+\begin{equation}\label{eq:even-bridge}
+  \text{$\Gamma$ has depth $\le 2r + 2$} \iff \text{$\Gamma'$ has depth $\le 2r + 2$}
+  \qquad (r \ge 0).
+\end{equation}
+Thus $\Gamma$ has finite depth if and only if $\Gamma'$ has finite depth, if and only if some
+$k \ge 0$ satisfies $\tau_k(G) = 1$. When both are finite, well-ordering yields exact depths
+$d, d' \ge 1$ with $\tau_k(G) = 1 \iff k \ge d' - 1$, and~\eqref{eq:even-bridge} shows that for
+every $r \ge 0$, $d \le 2r + 2 \iff d' \le 2r + 2$. Hence
+$\lfloor (d + 1)/2 \rfloor = \lfloor (d' + 1)/2 \rfloor$, which implies
+$d' \in \{d - 1, d, d + 1\}$ and therefore $k_{\min} = d' - 1 \in \{d - 2, d - 1, d\}$, with
+$k_{\min} \le d$ and $\tau_d(G) = 1$. If $d = 2r + 2$ is even, then~\eqref{eq:even-bridge} forces
+$d' \le 2r + 2 = d$, so $k_{\min} = d' - 1 \le d - 1$ and $\tau_{d - 1}(G) = 1$.
+\end{proof}
+
+\begin{remark}\label{rem:d1}
+When $d = 1$, one also has $d' = 1$ (so $k_{\min} = 0 = d - 1$): since $\supp(X_2) = \{*_N\}$, the
+Perron--Frobenius law gives $g_{\mathrm{R}}(*_N, b) = \sqrt{\lambda}\, d_{\mathrm{NM}}(b)$ and
+$\sum_b g_{\mathrm{R}}(*_N, b)^2 = \lambda$. Using
+$g'_{\mathrm{R}}(*_M, \kappa(b)) = m^Y_{\mathrm{od}}(0, \kappa(b)) = g_{\mathrm{R}}(*_N, b)$, we
+find $\sum_c g'_{\mathrm{R}}(*_M, c) \sum_{a \ne *_M} g'_{\mathrm{R}}(a, c) d_{\mathrm{MM}}(a) =
+\lambda - \sum_c g'_{\mathrm{R}}(*_M, c)^2 = 0$, forcing $\supp(Y_2) = \{*_M\}$ and $d' = 1$.
+Hence $k_{\min} = d$ occurs only when $d \ge 3$ is odd, making $d = 3$ in
+Theorem~\ref{thm:sharp}(ii) the smallest possible depth where $k_{\min} = d$.
+\end{remark}
+
+\section{Irreducible Index-\texorpdfstring{$4$}{4} Dihedral Towers: Disproof and All
+  \texorpdfstring{$d \ge 2$}{d >= 2}}\label{sec:dihedral}
+
+To prove Theorems~\ref{thm:disproof} and~\ref{thm:sharp}(i) from first principles without external
+type $\mathrm{II}_1$ factor packages, we construct a unified family of Jones towers indexed by any
+discrete additive abelian group $\Rot$ and element $s \in \Rot$: taking $(\Rot, s) = (\Z, 1)$ gives
+the infinite-depth dihedral $D_\infty$ counterexample, and taking $(\Rot, s) = (\Z/d\Z, 1)$ gives
+the finite-depth dihedral $D_d$ tower for every $d \ge 2$ \cite{BH96,JS97}.
+
+Form $\Dih(\Rot) = \Rot \rtimes \Z/2\Z$ with reflection $a = (0, 1)$ and rotations
+$\theta_r = (r, 0)$ ($a \theta_r a = \theta_{-r}$), and let $\Gamma_\Rot$ be the free group on
+$\{g_0\} \sqcup (\N \times \Dih(\Rot))$, carrying the automorphism action $\alpha$ of $\Dih(\Rot)$
+fixing $g_0$ and sending $(n, h) \mapsto (n, g h)$, together with the $\Dih(\Rot)$-invariant sign
+character $\chi : \Gamma_\Rot \to \{\pm 1\}$ sending $g_0 \mapsto -1$ and $(n, h) \mapsto +1$.
+Equip $M_2(\C)$ with the real orthonormal basis $B_0 = I_2$, $B_1 = \mathrm{diag}(1, -1)$,
+$B_2 = \sqrt{2}\, E_{0, 1}$, $B_3 = \sqrt{2}\, E_{1, 0}$ for $\frac{1}{2}\Tr(B_r^* B_{r'})$, with
+vacuum $B_0$ and off-diagonal charges $(0, 0, -1, +1)$. Set
+$H = \ell^2\bigl(\Gamma_\Rot \times \bigoplus_{j = 0}^\infty \{0, 1, 2, 3\}\bigr)$ with unit vacuum
+$\Omega = \delta_{(1, 0)}$ and vector state $\tr(T) = \langle \Omega, T \Omega \rangle$.
+
+On $H$, define the left shift $L_0(w)$ ($w \in \Gamma_\Rot$), the rotation shift $L_\theta(r)$
+($r \in \Rot$), the charge-twisted right shift $R_{0, s}(w)$ multiplying on the right by
+$\alpha_{\theta_{q_s(p)}}(w)$ where $q_s(p) = \bigl(\sum_j (-1)^j \mathrm{ch}(p_j)\bigr) s$, the
+mutually commuting left and right slot-$j$ matrix units $M_j(u, v)$ and $R_j(u, v)$
+($u, v \in \{0, 1\}$), the rotation-coupled units
+$K_{s, j}(u, v) = L_\theta\bigl((-1)^j (v - u) s\bigr) M_j(u, v)$, and the self-adjoint unitary
+grading $\Phi$ combining $\alpha_a$, $\chi$, and the Pauli flip $E_{u, v} \mapsto E_{1 - u, 1 - v}$
+in every slot (so $\Phi L_0(g_0) \Phi = -L_0(g_0)$ and
+$\Phi K_{s, j}(u, v) \Phi = K_{s, j}(1 - u, 1 - v)$). Setting
+$\mathcal{R}_s = \{R_{0, s}(w)\} \cup \{R_j(u, v)\}$ and $M_\infty = \mathcal{R}_s'$, define the
+ascending von Neumann algebras
+\[
+  Q_{s, t} = \bigl(\mathcal{R}_s \cup \{\Phi\} \cup \{M_j(u, v) : j \ge t\}\bigr)'
+  \subseteq M_\infty \qquad (t \ge 0).
+\]
+A modular involution $J$ fixing $\Omega$ swaps the left and right actions, ensuring that $\tr$ is a
+faithful normal tracial state on $M_\infty$ and that $\Omega$ separates $M_\infty$. For each
+$t \ge 0$, define
+\[
+  E_t(T) = \frac{1}{2} \sum_{u, v \in \{0, 1\}} M_t(v, u)\, T\, M_t(u, v), \qquad
+  e_t = \frac{1}{2} \sum_{u, v \in \{0, 1\}} M_t(u, v) M_{t + 1}(u, v),
+\]
+and the four $\Phi$-invariant operators in $Q_{s, t + 1}$:
+\[
+  \lambda_{s, t, 0} = 1, \quad
+  \lambda_{s, t, 1} = L_0(g_0)\bigl(M_t(0, 0) - M_t(1, 1)\bigr), \quad
+  \lambda_{s, t, 2} = K_{s, t}(0, 1) + K_{s, t}(1, 0),
+\]
+\[
+  \lambda_{s, t, 3} = L_0(g_0)\bigl(K_{s, t}(0, 1) - K_{s, t}(1, 0)\bigr).
+\]
+
+\begin{proposition}[Dihedral tower and level-$k$ projections]\label{prop:dih}
+Let $s \in \Rot$ be nonzero, and set $N_{-1} = Q_{s, 0}$, $N = Q_{s, 1}$, and
+$M_k = Q_{s, k + 2}$ ($k \ge 0$).
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item Every $(Q_{s, t} \subseteq Q_{s, t + 1} \subseteq Q_{s, t + 2}, E_t, e_t)$ is a Markov
+    Jones basic construction of index $4$ with right basis $(\lambda_{s, t, 0}, \dots,
+    \lambda_{s, t, 3})$; every $Q_{s, t}$ is a type $\mathrm{II}_1$ factor with
+    $Q_{s, t}' \cap Q_{s, t + 1} = \C \cdot 1$; and $\beta_{u, v} = \sqrt{2}\, M_1(u, v)$
+    ($u, v \in \{0, 1\}$) is a four-element right basis of $(N', e_0)$, giving a downward tunnel
+    and canonical dual commutant basic construction $(M_0' \subseteq N' \subseteq N_{-1}',
+    E_{M_0'}, e_0)$.
+  \item For $k \ge 1$, every $x \in N' \cap M_k$ is a linear combination of the multi-slot units
+    $U_{k + 1}(\mathbf{u}, \mathbf{v}) = \prod_{m = 0}^k M_{m + 1}(u_m, v_m)$
+    ($\mathbf{u}, \mathbf{v} \in \{0, 1\}^{k + 1}$) obeying charge conservation
+    $\chg_s(\mathbf{u}) = \chg_s(\mathbf{v})$, where
+    $\chg_s(\mathbf{u}) = \bigl(\sum_{m = 0}^k (-1)^m u_m\bigr) s \in \Rot$. Letting
+    $\mathcal{S}_{s, k} \subseteq \{0, 1\} \times \{0, 1\}^k$ be the set of pairs $(c, \mathbf{b})$
+    for which some $\mathbf{g} \in \{0, 1\}^k$ satisfies
+    $\chg_s(0, \mathbf{g}) = \chg_s(c, \mathbf{b})$, there is a canonical level-$k$ projection
+    $P_{s, k}$ (\leandecl{IsCanonicalLevelProjection}{2138}: $P_{s, k}^* = P_{s, k} = P_{s, k}^2$,
+    $P_{s, k} = \sum_i \nu_i^* e_0 \nu_i$ with $\nu_i \in N' \cap M_k$, and
+    $P_{s, k}(x e_0) = x e_0$ for all $x \in N' \cap M_k$) of trace
+    $\tr(P_{s, k}) = |\mathcal{S}_{s, k}| / 2^{k + 1}$, while $P_{s, 0} = e_0$ has trace $1/4$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+In~(i), the cancellation $(-1)^t + (-1)^{t + 1} = 0$ and the symmetry $0 \leftrightarrow 1$ place
+$e_t$ in $Q_{s, t + 2}$ with $e_t^* = e_t = e_t^2$, $e_t x e_t = E_t(x) e_t$ on $Q_{s, t + 1}$,
+$E_{t + 1}(e_t) = \frac{1}{4} \cdot 1$ (so $\tr(x e_t) = \frac{1}{4}\tr(x)$),
+$\sum_{i = 0}^3 \lambda_{s, t, i}^* e_t \lambda_{s, t, i} = 1$, and
+$(4 E_{t + 1}(z e_t)) e_t = z e_t$, giving $(Q_{s, t + 1} \cup \{e_t\})'' = Q_{s, t + 2}$ by
+Lemma~\ref{lem:basic}(i). For $T \in Q_{s, t}' \cap Q_{s, t + 1}$, commutation with the
+$\Phi$-invariant free-group elements $L_0((n, 1)) + L_0((n, a))$ ($n \in \N$) and $L_0(g_0)^2$ in
+$Q_{s, 0}$ eliminates all vacuum entries $(T \Omega)(w, p)$ with $w \ne 1$ by reduced-word
+conjugacy cancellation and forces $q_s(p) = 0$; commutation with $M_j$ ($j \ge t + 1$) and
+$\lambda_{s, j, i}$ ($j < t$) forces $p_j = 0$ for all $j \ne t$; at $j = t$, $q_s(p) = 0$ and
+$s \ne 0$ eliminate $p_t \in \{2, 3\}$, and $\Phi$-invariance eliminates $p_t = 1$, leaving
+$T \Omega = c \Omega$ and $T = c \cdot 1$. The pairwise orthogonal elements
+$L_0((n, 1)) + L_0((n, a)) \in Q_{s, 0}$ prove infinite-dimensionality, so every $Q_{s, t}$ is a
+type $\mathrm{II}_1$ factor. Since $M_1(u, v) \in Q_{s, 1}' = N'$ and
+$\sum_{u, v} \beta_{u, v}^* e_0 \beta_{u, v} = 1$, Lemma~\ref{lem:basic}(ii) produces the dual
+basic construction.
+
+In~(ii), the same vacuum analysis confines $x \Omega$ ($x \in Q_{s, 1}' \cap Q_{s, k + 2}$) to
+$w = 1$ and slots $\{1, \dots, k + 1\}$, where commutation with $R_{0, s}$ forces
+$\chg_s(\mathbf{u}) = \chg_s(\mathbf{v})$ and $\Phi$ forces invariance under bitwise complement
+$\mathbf{u} \mapsto \overline{\mathbf{u}}$. For each $(c, \mathbf{b}) \in \mathcal{S}_{s, k}$ with
+witness $\mathbf{g}$, set
+$\nu_{c, \mathbf{b}} = \sqrt{2}\bigl(U_{k + 1}((0, \mathbf{g}), (c, \mathbf{b})) +
+U_{k + 1}((1, \overline{\mathbf{g}}), (1 - c, \overline{\mathbf{b}}))\bigr) \in N' \cap M_k$. Then
+\[
+  \nu_{c, \mathbf{b}}^* e_0 \nu_{c, \mathbf{b}}
+  = M_0(0, 0)\, U_{k + 1}((c, \mathbf{b}), (c, \mathbf{b}))
+    + M_0(1, 1)\, U_{k + 1}((1 - c, \overline{\mathbf{b}}), (1 - c, \overline{\mathbf{b}})),
+\]
+and these projections are pairwise orthogonal of trace $2 \cdot 2^{-(k + 2)} = 2^{-(k + 1)}$, so
+their sum $P_{s, k}$ is an orthogonal projection of trace $|\mathcal{S}_{s, k}| / 2^{k + 1}$. If
+$\chg_s(\mathbf{u}) = \chg_s(\mathbf{v})$, then $(v_0, v_{1..k}) \in \mathcal{S}_{s, k}$ when
+$u_0 = 0$ and $(1 - v_0, \overline{v_{1..k}}) \in \mathcal{S}_{s, k}$ when $u_0 = 1$, giving
+$P_{s, k}(U_{k + 1}(\mathbf{u}, \mathbf{v}) e_0) = U_{k + 1}(\mathbf{u}, \mathbf{v}) e_0$. At
+$k = 0$, $N' \cap M_0 = \C \cdot 1$ gives $P_{s, 0} = e_0$ with $\tr(e_0) = 1/4$.
+\end{proof}
+
+\begin{proof}[Proof of Theorems~\ref{thm:disproof} and~\ref{thm:sharp}\textup{(i)}]
+Write $\sigma_k(\mathbf{g}) = \sum_{m = 0}^{k - 1} (-1)^{m + 1} g_m \in \Z$ for
+$\mathbf{g} \in \{0, 1\}^k$, so $\chg_s(c, \mathbf{b}) = (c + \sigma_k(\mathbf{b})) s$. Because
+$\sigma_k$ has $\lfloor (k + 1)/2 \rfloor$ signs $-1$ and $\lfloor k/2 \rfloor$ signs $+1$, its
+image is the integer interval $I_k = [-\lfloor (k + 1)/2 \rfloor,\, \lfloor k/2 \rfloor] \cap \Z$
+of cardinality $k + 1$, with a unique maximizer $\mathbf{g}_{\max}(k)$. Every $(0, \mathbf{b})$
+lies in $\mathcal{S}_{s, k}$ (via $\mathbf{g} = \mathbf{b}$), and every $(1, \mathbf{b})$ with
+$\mathbf{b} \ne \mathbf{g}_{\max}(k)$ satisfies $1 + \sigma_k(\mathbf{b}) \in I_k$, while
+$\mathbf{b} = \mathbf{g}_{\max}(k)$ attains $1 + \lfloor k/2 \rfloor =
+-\lfloor (k + 1)/2 \rfloor + (k + 1)$.
+
+Whenever $\tr(P_{s, k}) \ne 1$, no finite right basis $(\mu_j)$ of $(N', e_0)$ lies in
+$N' \cap M_k$, since otherwise $P_{s, k} = P_{s, k} \sum_j \mu_j^* e_0 \mu_j =
+\sum_j (P_{s, k} \mu_j^* e_0) \mu_j = 1$, contradicting $\tr(1) = 1$.
+
+For $(\Rot, s) = (\Z, 1)$, $1 + \lfloor k/2 \rfloor \notin I_k$ for every $k \ge 1$, so
+$|\mathcal{S}_{1, k}| = 2^{k + 1} - 1$ and $\tr(P_{1, k}) = 1 - 2^{-(k + 1)} < 1$, while
+$\tr(P_{1, 0}) = 1/4$. Hence no level $k \ge 0$ admits a basis in $N' \cap M_k$, and
+Corollary~\ref{cor:invar} excludes any finite right basis in $\bigcup_{k \ge 0} (N' \cap M_k)$ for
+every dual basic construction realization. For Theorem~\ref{thm:disproof}(iii), given $K \ge 0$,
+set $(\mathbf{p}_1, \mathbf{p}_2) = ((0, \overline{\mathbf{g}_{\max}(K)}, 0),
+(1, \overline{\mathbf{g}_{\max}(K)}, 1))$ if $K$ is even and
+$((1, \mathbf{g}_{\max}(K), 0), (0, \mathbf{g}_{\max}(K), 1))$ if $K$ is odd, and define
+$w_K = U_{K + 2}(\mathbf{p}_2, \mathbf{p}_1) +
+U_{K + 2}(\overline{\mathbf{p}_2}, \overline{\mathbf{p}_1}) \in N' \cap M_{K + 1} \setminus \{0\}$.
+Any charge-matched $U_{K + 1}(\mathbf{a}, \mathbf{b}) =
+\sum_{c \in \{0, 1\}} U_{K + 2}((\mathbf{a}, c), (\mathbf{b}, c))$ in $N' \cap M_K$ with
+$(\mathbf{a}, c) = \mathbf{p}_1$ forces $\mathbf{a}$ to be the unique $(K + 1)$-charge extremizer,
+so $b_0 = a_0 \ne p_{2, 0}$, and evaluating $E_{M_0'}$ on $(\lambda_{1, 1, i})_{i = 0}^3$
+annihilates every $U_{K + 2}(\mathbf{p}, \mathbf{q})$ with $p_0 \ne q_0$; by symmetry the same
+holds for $\overline{\mathbf{p}_1}$, giving $E_{M_0'}(w_K \mu^*) = 0$ for all
+$\mu \in N' \cap M_K$.
+
+For $(\Rot, s) = (\Z/d\Z, 1)$ ($d \ge 2$), $1 + \lfloor k/2 \rfloor$ reduces modulo $d$ into $I_k$
+if and only if $k + 1 \ge d$, i.e., $k \ge d - 1$: for $1 \le k < d - 1$ we obtain
+$|\mathcal{S}_{1, k}| = 2^{k + 1} - 1$ and $\tr(P_{1, k}) = 1 - 2^{-(k + 1)} < 1$, whereas for
+$k \ge d - 1$ we obtain $\mathcal{S}_{1, k} = \{0, 1\} \times \{0, 1\}^k$ and $P_{1, k} = 1$, so
+$\{\nu_{c, \mathbf{b}}\}$ is an explicit finite right Pimsner--Popa basis in $N' \cap M_k$.
+\end{proof}
+
+\section{Index-\texorpdfstring{$6$}{6} Subgroup Tower \texorpdfstring{$C_2 < A_4$}{C2 < A4}:
+  Sharp Extremal Levels}\label{sec:a4}
+
+Realize the alternating group $A_4 = C_3 \ltimes K_4$ of order $12$ on $(\Z/3\Z) \times
+\{0, 1, 2, 3\}$, let $C_2 = \{(0, 0), (0, 1)\} < A_4$, and identify the six-element left coset
+space $Q = A_4 / C_2$ with $(\Z/3\Z) \times \{0, 1\}$: each $m \in \{1, 2, 3\} \subset K_4$ fixes
+fiber $i = m - 1$ and flips $(j, 0) \leftrightarrow (j, 1)$ on both $j \ne m - 1$, while
+$r \in \Z/3\Z$ sends $(i, s) \mapsto (i + r, s)$. Thus the stabilizer of $(i, s)$ is
+$H_i = \{(0, 0), (0, i + 1)\} \cong C_2$, a non-normal subgroup whose conjugates generate $K_4$.
+
+Equipping $M_N(\C)$ ($N \in \{6, 12\}$) with a real orthonormal basis $\MBas(N)$ for
+$\frac{1}{N}\Tr$ whose $0$-th element is $I_N$, form the separable Hilbert space
+$H = \ell^2\bigl(\Gamma_{A_4} \times \MBas(12) \times \bigoplus_{j = 0}^\infty \MBas(6)\bigr)$
+with free group $\Gamma_{A_4}$ on $\{g_0\} \sqcup (\N \times A_4)$, vacuum
+$\Omega = \delta_{(1, 0, 0)}$, state $\tr(T) = \langle \Omega, T \Omega \rangle$, left/right
+$M_{12}(\C)$-units $E^G_{a, b}, R^G_{a, b}$ ($a, b \in A_4$), slot-$j$ $M_6(\C)$-units
+$E^{(j)}_{p, q}, R^{(j)}_{p, q}$ ($p, q \in Q$), and prefix $A_4$-unitaries $U^{(n)}_g$ fixing
+$\Omega$ and slots $j \ge n$ while permuting $\Gamma_{A_4}$, $\MBas(12)$, and slots $0 \le j < n$.
+Writing $\mathcal{R}$ for the right generators, define the alternating subgroup tower
+$(A_t)_{t \ge 0}$ \cite{JS97,KS00}:
+\begin{align*}
+  A_{2n} &= \bigl(\mathcal{R} \cup \{U^{(n)}_g : g \in A_4\}
+    \cup \{E^{(j)}_{p, q} : j \ge n\}\bigr)', \\
+  A_{2n + 1} &= \bigl(\mathcal{R} \cup \{U^{(n + 1)}_g : g \in A_4\}
+    \cup \{E^{(n)}_{q, q} : q \in Q\} \cup \{E^{(j)}_{p, q} : j \ge n + 1\}\bigr)'.
+\end{align*}
+With expectations $E_{2n}(T) = \frac{1}{6}\sum_{p, q} E^{(n)}_{q, p} T E^{(n)}_{p, q}$ and
+$E_{2n + 1}(T) = \sum_q E^{(n)}_{q, q} T E^{(n)}_{q, q}$, projections
+$e_{2n} = \frac{1}{6}\sum_{p, q} E^{(n)}_{p, q}$ and
+$e_{2n + 1} = \sum_q E^{(n)}_{q, q} E^{(n + 1)}_{q, q}$, and the six-element $A_4$-equivariant bases ($u \in Q$, with $\boxplus$ addition on
+$\Z/3\Z \times \Z/2\Z$)
+\[
+  \lambda_{2n, u} = \sqrt{6} \sum_{g \in A_4} E^G_{g, g} E^{(n)}_{g \cdot u,\, g \cdot u},
+  \qquad
+  \lambda_{2n + 1, u} = \sum_{g \in A_4} E^G_{g, g} \sum_{q \in Q}
+    E^{(n)}_{g \cdot (u \boxplus q),\, g \cdot q},
+\] each $(A_t \subseteq A_{t + 1} \subseteq A_{t + 2}, E_t, e_t)$ is an
+irreducible index-$6$ Markov Jones basic construction of type $\mathrm{II}_1$ factors.
+
+\begin{proof}[Proof of Theorem~\ref{thm:sharp}\textup{(ii)}]
+Put $(N_{-1, D}, N_D, M_{D, k}, e_{\mathrm{dual}, D}) = (A_0, A_1, A_{k + 2}, e_0)$ (with dual
+basis $\sqrt{6}\, E^{(0)}_{u, u} \in A_1'$) and
+$(N_{-1, P}, N_P, M_{P, k}, e_{\mathrm{dual}, P}) = (A_1, A_2, A_{k + 3}, e_1)$ (with dual basis
+$\sum_q E^{(1)}_{u \boxplus q, q} \in A_2'$), modeling $R^{A_4} \subseteq R^{C_2}$ and its dual.
+For $v, w \in \R^Q$, put $|v\rangle\langle w|_j = \sum_{p, q \in Q} v(p) w(q) E^{(j)}_{p, q}$, and
+split $\R^Q$ into the real orthonormal basis $v_i^+(j, s) = 2^{-1/2} \delta_{i, j}$,
+$v_i^-(j, s) = 2^{-1/2} (-1)^s \delta_{i, j}$ ($i \in \Z/3\Z$). Under $g = (r, m) \in A_4$,
+$g \cdot v_i^+ = v_{i + r}^+$ and $g \cdot v_i^- = \varepsilon_m(i) v_{i + r}^-$, where
+$\varepsilon_m(i) \in \{\pm 1\}$ satisfies $\varepsilon_m(i) \varepsilon_m(i + 1)
+\varepsilon_m(i + 2) = 1$. For each $q = (i, s) \in Q$, the $H_i$-adapted orthonormal basis
+$u_{q, 0} = \delta_q$, $u_{q, 1} = \delta_{(i, 1 - s)}$, $u_{q, 2} = v_{i + 1}^+$,
+$u_{q, 3} = v_{i + 2}^+$, $w_{q, 0} = v_{i + 1}^-$, $w_{q, 1} = (-1)^s v_{i + 2}^-$ satisfies
+$g \cdot u_{q, a} = u_{g \cdot q, a}$ and
+$g \cdot w_{q, c} = \varepsilon_m(i + 1) w_{g \cdot q, c}$.
+
+\emph{Dual tower ($k_{\min} = 2 = d - 2$).} The $4 + 4 = 8$ $A_4$-invariant operators in
+$N_D' \cap M_{D, 2} = A_1' \cap A_4$,
+\[
+  \mu^{(D)}_a = \sqrt{6} \sum_{q \in Q} E^{(0)}_{q, q}\, |u_{q, 0}\rangle\langle u_{q, a}|_1
+  \;\; (0 \le a \le 3), \qquad
+  \mu^{(D)}_{c, b} = \sqrt{3} \sum_{q \in Q} E^{(0)}_{q, q}\, |w_{q, c}\rangle\langle w_{q, b}|_1
+  \;\; (c, b \in \{0, 1\}),
+\]
+satisfy $\sum_a (\mu^{(D)}_a)^* e_0 \mu^{(D)}_a + \sum_{c, b} (\mu^{(D)}_{c, b})^* e_0
+\mu^{(D)}_{c, b} = \sum_{p \in Q} E^{(0)}_{p, p}\bigl(\sum_a |u_{p, a}\rangle\langle u_{p, a}|_1 +
+\sum_b |w_{p, b}\rangle\langle w_{p, b}|_1\bigr) = 1$ using $\sum_{c = 0}^1
+\langle w_{p, c}, w_{q, c} \rangle = 2 \delta_{p, q}$. Conversely, $P_{D, 0} = e_0$ has trace $1/6$,
+and on $N_D' \cap M_{D, 1} = A_1' \cap A_3 \cong \C^4$ the canonical projection
+$P_{D, 1} = \sum_{q \in Q} \bigl(\sum_{a = 0}^3 |u_{q, a}\rangle\langle u_{q, a}|_0\bigr)
+E^{(1)}_{q, q}$ has trace $24/36 = 2/3 < 1$, proving $k_{\min} = 2$.
+
+\emph{Primal tower ($k_{\min} = 3 = d$).} Partition $\{v_i^+, v_i^-\}^2$ into the $12$
+$K_4$-invariant pairs $(c^L_{m, i}, c^R_{m, i})$ ($0 \le m \le 3$, $i \in \Z/3\Z$), namely
+$(v_i^+, v_{i + \delta}^+)$ ($\delta \in \{0, 1, 2\}$) and $(v_i^-, v_i^-)$, together with the
+$24$ charged pairs $(b^L_{m, i}, b^R_{m, i})$ ($0 \le m \le 7$, $i \in \Z/3\Z$), namely
+$(v_i^-, v_{i + \delta}^+)$, $(v_{i + \delta}^+, v_i^-)$ ($\delta \in \{0, 1, 2\}$),
+$(v_{i + 1}^-, v_{i + 2}^-)$, and $(v_{i + 2}^-, v_{i + 1}^-)$, each carrying $K_4$-sign
+$\varepsilon_{m_0}(i)$. Then the $12 + 24 = 36$ operators in
+$N_P' \cap M_{P, 3} = A_2' \cap A_6$,
+\begin{align*}
+  \mu^{(P, C)}_{s, m} &= \sqrt{2} \sum_{i \in \Z/3\Z}
+    |v_{i + s}^+\rangle\langle c^L_{m, i}|_1\, |v_{i + s}^+\rangle\langle c^R_{m, i}|_2
+    \qquad (s \in \Z/3\Z,\; 0 \le m \le 3), \\
+  \mu^{(P, B)}_{t, m} &= \sqrt{2} \sum_{i \in \Z/3\Z}
+    |v_{i + t}^+\rangle\langle b^L_{m, i}|_1\, |v_i^-\rangle\langle b^R_{m, i}|_2
+    \qquad (t \in \Z/3\Z,\; 0 \le m \le 7),
+\end{align*}
+are $A_4$-invariant (as $|v_i^-\rangle_2$ cancels the sign $\varepsilon_{m_0}(i)$) and obey
+\[
+  \sum_{s, m} \bigl(\mu^{(P, C)}_{s, m}\bigr)^* e_1 \mu^{(P, C)}_{s, m}
+    + \sum_{t, m} \bigl(\mu^{(P, B)}_{t, m}\bigr)^* e_1 \mu^{(P, B)}_{t, m} = 1
+\]
+by slot-$2$ orthogonality and
+$\sum_{s \in \Z/3\Z} 2 v_{i + s}^+(p)^2 = 1$. At lower levels, $\tr(P_{P, 0}) = \tr(e_1) = 1/6$; at
+level $k = 1$, $P_{P, 1} = \sum_{q \in Q} E^{(0)}_{q, q} \sum_{a = 0}^3
+|u_{q, a}\rangle\langle u_{q, a}|_1$ fixes $(A_2' \cap A_4) e_1$ of trace $24/36 = 2/3 < 1$; and
+at level $k = 2$, the $12 + 4 = 16$ slice-basis operators
+$\sqrt{2} \sum_q |v_{q_1 + \delta}^+\rangle\langle u_{q, a}|_1 E^{(2)}_{q, q}$ together with
+$\sqrt{2} \sum_q |w_{q, c}\rangle\langle w_{q, b}|_1 E^{(2)}_{q, q}$ inside
+$A_2' \cap A_5 \cong M_4(\C) \oplus M_2(\C)$ yield the orthogonal projection
+$P_{P, 2} = \sum_{p, q \in Q} E^{(0)}_{p, p} F_2(p, q) E^{(2)}_{q, q}$, where
+$F_2(p, q) = \sum_{a = 0}^3 |u_{q, a}\rangle\langle u_{q, a}|_1$ on the $12$ same-fiber pairs
+$p_1 = q_1$ and $F_2(p, q) = 1$ on the $24$ distinct-fiber pairs $p_1 \ne q_1$, giving
+\[
+  \tr(P_{P, 2}) = \frac{12 \cdot 4 + 24 \cdot 6}{216} = \frac{192}{216} = \frac{8}{9} < 1,
+\]
+and ruling out any finite right basis in $N_P' \cap M_{P, 2}$.
+
+Finally, the principal-graph system $G_P$ of $R^{A_4} \subseteq R^{C_2}$ has $\lambda = 6$,
+sector dimensions $d_{\mathrm{NN}} = (1, 1, 1, 3)$, $d_{\mathrm{NM}} = d_{\mathrm{MN}} =
+(\sqrt{6}, \sqrt{6})$, $d_{\mathrm{MM}} = (1, 1, 1, 1, 2, 2)$, and bipartite incidence matrices
+$g_{\mathrm{R}}^{\mathsf{T}} = \bigl(\begin{smallmatrix} 1 & 1 & 1 & 1 \\ 0 & 0 & 0 & 2
+\end{smallmatrix}\bigr)$ and $(g'_{\mathrm{R}})^{\mathsf{T}} =
+\bigl(\begin{smallmatrix} 1 & 0 & 1 & 0 & 1 & 1 \\ 0 & 1 & 0 & 1 & 1 & 1
+\end{smallmatrix}\bigr)$: the last vertex of $\Gamma$ enters at $X_3$ ($d = 3$), whereas the two
+sign characters of $C_2$ enter $\Gamma'$ at $Y_4$ ($d' = 4$), with
+$(\tau_k(G_P))_{k \ge 0} = (1/6, 2/3, 8/9, 1, 1, \dots)$. Exchanging
+$(\mathrm{NN}, g_{\mathrm{R}}) \leftrightarrow (\mathrm{MM}, g'_{\mathrm{R}})$ yields $G_D$ with
+$(d, d') = (4, 3)$ and $(\tau_k(G_D))_{k \ge 0} = (1/6, 2/3, 1, 1, \dots)$.
+\end{proof}
+
+Table~\ref{tab:regimes} compares the principal/dual depths, sharp minimum level $k_{\min}$, and
+traces $\tr(P_k)$ for $0 \le k \le 3$ across our families and the self-dual Jones
+subfactors $A_3, A_4, A_5$ \cite{Jon83}.
+
+\begin{table}[ht]
+\centering
+\caption{Depths $(d, d')$, minimum level $k_{\min}$, and traces $\tr(P_k)$ ($0 \le k \le 3$).}
+\label{tab:regimes}
+\scriptsize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+Subfactor & $\lambda$ & $d$ & $d'$ & $k_{\min}$ & Branch & $\tr(P_0)$ & $\tr(P_1)$ & $\tr(P_2)$ & $\tr(P_3)$ \\
+\midrule
+Dihedral $D_\infty$ & $4$ & $\infty$ & $\infty$ & $\infty$ & none & $1/4$ & $3/4$ & $7/8$ & $15/16$ \\
+Dihedral $D_2$ & $4$ & $2$ & $2$ & $1$ & $d - 1$ & $1/4$ & $1$ & $1$ & $1$ \\
+Dihedral $D_3$ & $4$ & $3$ & $3$ & $2$ & $d - 1$ & $1/4$ & $3/4$ & $1$ & $1$ \\
+Dihedral $D_4$ & $4$ & $4$ & $4$ & $3$ & $d - 1$ & $1/4$ & $3/4$ & $7/8$ & $1$ \\
+Dihedral $D_5$ & $4$ & $5$ & $5$ & $4$ & $d - 1$ & $1/4$ & $3/4$ & $7/8$ & $15/16$ \\
+Subgroup $R^{A_4} \subseteq R^{C_2}$ & $6$ & $3$ & $4$ & $3$ & $d$ & $1/6$ & $2/3$ & $8/9$ & $1$ \\
+Dual of $R^{A_4} \subseteq R^{C_2}$ & $6$ & $4$ & $3$ & $2$ & $d - 2$ & $1/6$ & $2/3$ & $1$ & $1$ \\
+Jones $A_3$ & $2$ & $2$ & $2$ & $1$ & $d - 1$ & $1/2$ & $1$ & $1$ & $1$ \\
+Jones $A_4$ & $(3 + \sqrt{5})/2$ & $3$ & $3$ & $2$ & $d - 1$ & $(3 - \sqrt{5})/2$ & $3 - \sqrt{5}$ & $1$ & $1$ \\
+Jones $A_5$ & $3$ & $4$ & $4$ & $3$ & $d - 1$ & $1/3$ & $2/3$ & $8/9$ & $1$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Formal Verification in Lean 4}\label{sec:lean}
+
+Every definition, concrete Hilbert-space tower, and theorem in this paper is formalized in
+the file \texttt{Mathoverflow322569.lean} ($7{,}529$ lines; namespace
+\texttt{Mathoverflow322569}) under Lean~4 (\texttt{v4.35.0-rc2}), with only three imports from \texttt{Mathlib}:
+\texttt{Analysis\db VonNeumannAlgebra\db Basic},
+\texttt{Analysis\db InnerProductSpace\db l2Space}, and
+\texttt{GroupTheory\db FreeGroup\db Reduce}. The file contains $542$ declarations ($28$ public
+declarations---$20$ definitions and structures plus $8$ theorems, catalogued in
+Table~\ref{tab:decls}---and $514$ private auxiliary definitions and lemmas), compiles with zero
+warnings at default heartbeat limits and zero \texttt{sorry}, \texttt{decide}, or
+\texttt{native\_decide} tactics, and passes independent kernel-level \texttt{comparator}
+verification of \texttt{Challenge.lean} against \texttt{Solution.lean} using only the three standard
+axioms \texttt{propext}, \texttt{Classical\db choice}, and \texttt{Quot\db sound}.
+
+\begin{table}[ht]
+\centering
+\caption{Complete public declaration inventory of \texttt{Mathoverflow322569.lean} ($28$ declarations; shortened prefix \texttt{PGS} = \texttt{PrincipalGraphSystem}).}
+\label{tab:decls}
+\fontsize{6.1}{7.7}\selectfont
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}llrl@{}}
+\toprule
+Declaration & Kind & Line & Mathematical role \\
+\midrule
+\texttt{IsNormalTracialStateOn} & \texttt{def} & 65 & Faithful ultraweakly continuous tracial state \\
+\texttt{IsII1Factor} & \texttt{def} & 78 & Infinite-dimensional factor with normal tracial state \\
+\texttt{IsConditionalExpectation} & \texttt{def} & 86 & Faithful positive unital bimodule expectation \\
+\texttt{IsJonesBasicConstruction} & \texttt{def} & 101 & Jones basic construction with $(B \cup \{e\})'' = C$ \\
+\texttt{IsRightPimsnerPopaBasis} & \texttt{def} & 116 & Finite family in $B$ with $\sum_i \lambda_i^* e \lambda_i = 1$ \\
+\texttt{IsFiniteIndexJonesTower} & \texttt{def} & 125 & Markov Jones tower of type $\mathrm{II}_1$ factors \\
+\texttt{IsDualCommutantBasicConstruction} & \texttt{def} & 145 & Finite-index dual basic construction $M_0' \subseteq N' \subseteq C'$ \\
+\texttt{HasHigherRelCommBasis} & \texttt{def} & 157 & Finite right basis of $M_0' \subseteq N'$ in $\bigcup_k (N' \cap M_k)$ \\
+\texttt{HasLevelRelCommBasis} & \texttt{def} & 166 & Finite right basis of $M_0' \subseteq N'$ in $N' \cap M_k$ \\
+\texttt{mathoverflow\_322569} & \texttt{def} & 177 & Formal statement of Sebastien Palcoux's question \cite{Pal19} \\
+\texttt{IsDownwardTunnel} & \texttt{def} & 190 & Downward Markov tunnel $N_{-1} \subseteq N \subseteq M_0$ \\
+\texttt{IsSliceRightBasis} & \texttt{def} & 203 & Finite right basis of $(M_0' \cap M_k \subseteq N' \cap M_k, E_{M_0'})$ \\
+\texttt{MultiMatrixSlice} & \texttt{structure} & 214 & Multi-matrix slice with Bratteli matrix $\Lambda$ and traces \\
+\texttt{PrincipalGraphSystem} & \texttt{structure} & 293 & Four-sector $(\Gamma, \Gamma')$ system with PF laws \\
+\texttt{PGS.HasPrincipalDepthLe} & \texttt{def} & 404 & Principal-graph support stabilization at depth $\le d$ \\
+\texttt{PGS.HasDualDepthLe} & \texttt{def} & 411 & Dual principal-graph stabilization at depth $\le d'$ \\
+\texttt{PGS.IsPrincipalDepth} & \texttt{def} & 417 & Exact principal-graph depth $d \ge 1$ \\
+\texttt{PGS.IsDualDepth} & \texttt{def} & 421 & Exact dual principal-graph depth $d' \ge 1$ \\
+\texttt{PGS.levelProjectionTrace} & \texttt{def} & 427 & Graph-theoretic level-$k$ projection trace $\tau_k(G)$ \\
+\texttt{level\_relCommBasis\_tfae} & \texttt{theorem} & 905 & Theorem~\ref{thm:tfae}: four-way level-$k$ TFAE and monotonicity \\
+\texttt{higherRelCommBasis\_iff\_exists\_dualBasicConstruction} & \texttt{theorem} & 1018 & Corollary~\ref{cor:invar}: dual-realization invariance \\
+\texttt{multiMatrix\_central\_defect\_formula} & \texttt{theorem} & 1065 & Theorem~\ref{thm:defect}: Bratteli central-defect and trace law \\
+\texttt{principalGraph\_finiteDepth\_iff\_and\_trichotomy} & \texttt{theorem} & 1458 & Theorem~\ref{thm:graph}: finite-depth iff and $k_{\min} = d' - 1 \le d$ \\
+\texttt{IsCanonicalLevelProjection} & \texttt{def} & 2138 & Canonical projection $P_k = \sum_i \nu_i^* e_{\mathrm{dual}} \nu_i$ \\
+\texttt{exists\_irreducible\_index\_four\_counterexample} & \texttt{theorem} & 3992 & Theorem~\ref{thm:disproof}: index-$4$ $D_\infty$ counterexample \\
+\texttt{not\_mathoverflow\_322569} & \texttt{theorem} & 4208 & Theorem~\ref{thm:disproof}: disproof $\neg\,\mathtt{mathoverflow\_322569}$ \\
+\texttt{exists\_irreducible\_dihedral\_sharp\_level} & \texttt{theorem} & 4228 & Theorem~\ref{thm:sharp}(i): index-$4$ $D_d$ towers ($k_{\min} = d - 1$) \\
+\texttt{exists\_subgroup\_A4\_C2\_sharp\_bonus\_and\_lower\_bound} & \texttt{theorem} & 7369 & Theorem~\ref{thm:sharp}(ii): index-$6$ $C_2 < A_4$ ($d$ and $d - 2$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{99}
+
+\bibitem{Bak17}
+K.~C.~Bakshi, \emph{On Pimsner--Popa bases}, Proc.\ Indian Acad.\ Sci.\ Math.\ Sci.\ \textbf{127}
+(2017), no.~1, 117--132, \url{https://doi.org/10.1007/s12044-016-0319-y}.
+
+\bibitem{BG22}
+K.~C.~Bakshi and V.~P.~Gupta, \emph{A few remarks on Pimsner--Popa bases and regular subfactors of
+depth $2$}, Glasg.\ Math.\ J.\ \textbf{64} (2022), no.~3, 586--602,
+\url{https://doi.org/10.1017/S0017089521000379}.
+
+\bibitem{Bis94}
+D.~Bisch, \emph{On the structure of finite depth subfactors}, in \emph{Algebraic Methods in
+Operator Theory}, Birkhauser, Boston, MA, 1994, pp.~175--194,
+\url{https://doi.org/10.1007/978-1-4612-0255-4_19}.
+
+\bibitem{BH96}
+D.~Bisch and U.~Haagerup, \emph{Composition of subfactors: new examples of infinite depth
+subfactors}, Ann.\ Sci.\ Ecole Norm.\ Sup.\ (4) \textbf{29} (1996), no.~3, 329--383,
+\url{https://doi.org/10.24033/asens.1742}.
+
+\bibitem{GHJ89}
+F.~M.~Goodman, P.~de~la~Harpe, and V.~F.~R.~Jones, \emph{Coxeter Graphs and Towers of Algebras},
+Math.\ Sci.\ Res.\ Inst.\ Publ., vol.~14, Springer-Verlag, New York, 1989,
+\url{https://doi.org/10.1007/978-1-4613-9641-3}.
+
+\bibitem{Jon83}
+V.~F.~R.~Jones, \emph{Index for subfactors}, Invent.\ Math.\ \textbf{72} (1983), no.~1, 1--25,
+\url{https://doi.org/10.1007/BF01389127}.
+
+\bibitem{JS97}
+V.~Jones and V.~S.~Sunder, \emph{Introduction to Subfactors}, London Math.\ Soc.\ Lecture Note
+Ser., vol.~234, Cambridge Univ.\ Press, Cambridge, 1997,
+\url{https://doi.org/10.1017/CBO9780511566219}.
+
+\bibitem{KS00}
+V.~Kodiyalam and V.~S.~Sunder, \emph{The subgroup-subfactor}, Math.\ Scand.\ \textbf{86} (2000),
+no.~1, 45--74, \url{https://doi.org/10.7146/math.scand.a-14281}.
+
+\bibitem{Pal19}
+Sebastien Palcoux, \emph{Pimsner-Popa basis dealing with higher relative commutants}, MathOverflow
+question 322569 (asked February 6, 2019; edited February 12, 2021),
+\url{https://mathoverflow.net/questions/322569}.
+
+\bibitem{PP86}
+M.~Pimsner and S.~Popa, \emph{Entropy and index for subfactors}, Ann.\ Sci.\ Ecole Norm.\ Sup.\
+(4) \textbf{19} (1986), no.~1, 57--106, \url{https://doi.org/10.24033/asens.1504}.
+
+\bibitem{Pop90}
+S.~Popa, \emph{Classification of subfactors: the reduction to commuting squares}, Invent.\ Math.\
+\textbf{101} (1990), no.~1, 19--43, \url{https://doi.org/10.1007/BF01231494}.
+
+\bibitem{Pop94}
+S.~Popa, \emph{Classification of amenable subfactors of type $\mathrm{II}$}, Acta Math.\
+\textbf{172} (1994), no.~2, 163--255, \url{https://doi.org/10.1007/BF02392646}.
+
+\bibitem{Pop95}
+S.~Popa, \emph{Classification of Subfactors and Their Endomorphisms}, CBMS Regional Conf.\ Ser.\
+in Math., vol.~86, Amer.\ Math.\ Soc., Providence, RI, 1995,
+\url{https://doi.org/10.1090/cbms/086}.
+
+\bibitem{San96}
+T.~Sano, \emph{Commuting co-commuting squares and finite-dimensional Kac algebras}, Pacific J.\
+Math.\ \textbf{172} (1996), no.~1, 243--253, \url{https://doi.org/10.2140/pjm.1996.172.243}.
+
+\bibitem{SW94}
+T.~Sano and Y.~Watatani, \emph{Angles between two subfactors}, J.\ Operator Theory \textbf{32}
+(1994), no.~2, 209--241,
+\href{https://www.theta.ro/jot/archive/1994-032-002/1994-032-002-001.html}{\nolinkurl{https://www.theta.ro/jot/archive/1994-032-002/1994-032-002-001.html}}.
+
+\bibitem{Wen88}
+H.~Wenzl, \emph{Hecke algebras of type $A_n$ and subfactors}, Invent.\ Math.\ \textbf{92} (1988),
+no.~2, 349--383, \url{https://doi.org/10.1007/BF01404457}.
+
+\end{thebibliography}
+
+\end{document}

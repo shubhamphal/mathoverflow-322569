@@ -1,0 +1,20 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow322569.level_relCommBasis_tfae",
+    "Mathoverflow322569.higherRelCommBasis_iff_exists_dualBasicConstruction",
+    "Mathoverflow322569.multiMatrix_central_defect_formula",
+    "Mathoverflow322569.principalGraph_finiteDepth_iff_and_trichotomy",
+    "Mathoverflow322569.exists_irreducible_index_four_counterexample",
+    "Mathoverflow322569.not_mathoverflow_322569",
+    "Mathoverflow322569.exists_irreducible_dihedral_sharp_level",
+    "Mathoverflow322569.exists_subgroup_A4_C2_sharp_bonus_and_lower_bound"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "enable_nanoda": true
+}
